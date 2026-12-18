@@ -5,9 +5,11 @@ from google.protobuf.json_format import MessageToDict
 from src.infra.adapters.discord.context import ObservationContext
 from src.infra.adapters.discord.stage_factory import DiscordStageFactory
 from src.infra.adapters.message_broker.protobuf.convertor import ProtobufEventConvertor
+from src.infra.adapters.message_broker.routing import KafkaEventRouter
 
 
 def test_stage_observations(
+    router: KafkaEventRouter,
     stage: DiscordStageFactory,
     context: ObservationContext,
     stage_instance: dict[str, Any],
@@ -28,6 +30,7 @@ def test_stage_observations(
         (stage.from_delete(stage_instance, context), "stage.deleted", "gateway"),
     ]
     for event, key, source in cases:
+        assert router.route(event) == ("discord.collector.stage.v1", "11:44")
         data = MessageToDict(
             protobuf.to_message(event), preserving_proto_field_name=True
         )

@@ -4,6 +4,8 @@
 
 [Политика сбора](src/infra/adapters/discord/policies/message.py) определяет доступные поля до загрузки [DTO](src/infra/adapters/discord/dto/message.py) через Adaptix Retort и отбирает медиа. [Валидатор](src/infra/adapters/discord/validators/message.py) проверяет идентификаторы, время и границы импорта. [DiscordMessageConvertor](src/infra/adapters/discord/convertors/message.py) сопоставляет поля DTO, контекста и разрешённого содержимого с полями события через `adaptix.conversion`. [ProtobufEventConvertor](src/infra/adapters/message_broker/protobuf/convertor.py) сериализует событие по закреплённому дескриптору.
 
+[KafkaEventRouter](src/infra/adapters/message_broker/routing.py) определяет топик и непустой ключ по локальному [каталогу 1.5.0](src/infra/adapters/message_broker/protobuf/events.lock). Сообщения и реакции группируются по серверу и каналу, голос — по серверу и участнику, Stage — по серверу и экземпляру эфира. [Правила доставки](https://github.com/White-oxxxy/discord-contracts/blob/develop/docs/kafka.md) описывают порядок и повторную публикацию.
+
 Компоненты доступны через [контейнер Dishka](src/bootstrap/ioc/container.py) в `Scope.APP`. Идентификаторы и время сохраняют типы `UUID` и `datetime` до сериализации. Подключение Gateway и REST, хранение наблюдений и публикация в Kafka остаются отдельными этапами.
 
 ## Входы

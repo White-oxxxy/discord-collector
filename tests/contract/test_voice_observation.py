@@ -5,9 +5,11 @@ from google.protobuf.json_format import MessageToDict
 from src.infra.adapters.discord.context import ObservationContext
 from src.infra.adapters.discord.voice_factory import DiscordVoiceFactory
 from src.infra.adapters.message_broker.protobuf.convertor import ProtobufEventConvertor
+from src.infra.adapters.message_broker.routing import KafkaEventRouter
 
 
 def test_voice_observations(
+    router: KafkaEventRouter,
     voice: DiscordVoiceFactory,
     context: ObservationContext,
     voice_state: dict[str, Any],
@@ -61,3 +63,8 @@ def test_voice_observations(
     )
     assert interrupted["event_type"] == "voice.observation_interrupted"
     assert not {"connected", "channel_id", "flags"} & interrupted.keys()
+
+    moved = voice.from_gateway(voice_state | {"channel_id": "55"}, context)
+    assert moved is not None
+    for event in (connected, snapshot, moved, leave, gap):
+        assert router.route(event) == ("discord.collector.voice.v1", "11:22")

@@ -10,9 +10,11 @@ from src.infra.adapters.discord.context import ObservationContext
 from src.infra.adapters.discord.factory import DiscordObservationFactory
 from src.infra.adapters.message_broker.protobuf import convertor
 from src.infra.adapters.message_broker.protobuf.convertor import ProtobufEventConvertor
+from src.infra.adapters.message_broker.routing import KafkaEventRouter
 
 
 def test_contract_identity(
+    router: KafkaEventRouter,
     discord: DiscordObservationFactory,
     protobuf: ProtobufEventConvertor,
     message: dict[str, Any],
@@ -25,6 +27,7 @@ def test_contract_identity(
     )
     event = discord.from_gateway(message, context)
     assert event is not None
+    assert router.route(event) == ("discord.collector.messages.v1", "111:222")
     payload = protobuf.to_message(event)
     name = payload.DESCRIPTOR.name
     assert payload.DESCRIPTOR.full_name == f"discord.events.v1.{name}"
@@ -108,6 +111,7 @@ def test_history_webhook(
 
 
 def test_gateway_changes(
+    router: KafkaEventRouter,
     discord: DiscordObservationFactory,
     protobuf: ProtobufEventConvertor,
     context: ObservationContext,
@@ -124,6 +128,7 @@ def test_gateway_changes(
     directory = Path(convertor.__file__).parent
     manifest = tomllib.loads((directory / "events.lock").read_text())
     for event in (update, deletion, bulk):
+        assert router.route(event) == ("discord.collector.messages.v1", "111:222")
         payload = protobuf.to_message(event)
         assert manifest["events"]["v1"][payload.DESCRIPTOR.name] == {
             "source_context": "Collector",
